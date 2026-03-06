@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goodle - Wyszukiwarka</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+--glitch-color: #ff0000;
+}
+
+body, html {
+margin: 0;
+padding: 0;
+height: 100%;
+overflow: hidden;
+font-family: 'Roboto', sans-serif;
+background: #fff;
+transition: background 0.5s;
+}
+
+/* --- STYL WYSZUKIWARKI --- */
+#search-interface {
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+height: 100vh;
+transition: opacity 0.5s;
+}
+
+.logo {
+font-size: 90px;
+font-weight: bold;
+margin-bottom: 30px;
+}
+.logo span:nth-child(1) { color: #4285F4; }
+.logo span:nth-child(2) { color: #EA4335; }
+.logo span:nth-child(3) { color: #FBBC05; }
+.logo span:nth-child(4) { color: #4285F4; }
+.logo span:nth-child(5) { color: #34A853; }
+.logo span:nth-child(6) { color: #EA4335; }
+
+.search-box {
+width: 90%;
+max-width: 580px;
+padding: 12px 20px;
+border: 1px solid #dfe1e5;
+border-radius: 24px;
+font-size: 16px;
+outline: none;
+box-shadow: none;
+transition: box-shadow 0.2s;
+}
+
+.search-box:hover, .search-box:focus {
+box-shadow: 0 1px 6px rgba(32,33,36,0.28);
+}
+
+/* --- EFEKTY CRASHU --- */
+.glitch-active {
+animation: glitch-skew 1s infinite linear alternate-reverse;
+filter: hue-rotate(90deg);
+pointer-events: none;
+user-select: none;
+}
+
+@keyframes glitch-skew {
+0% { transform: skew(0deg); }
+20% { transform: skew(3deg); }
+40% { transform: skew(-3deg); }
+60% { transform: skew(10deg) scale(1.05); }
+80% { transform: skew(-10deg); }
+100% { transform: skew(0deg); }
+}
+
+.artifact {
+position: absolute;
+background: rgba(255, 0, 0, 0.8);
+z-index: 9999;
+pointer-events: none;
+}
+
+/* --- OKNA BŁĘDÓW --- */
+.error-popup {
+position: absolute;
+width: 300px;
+background: #f0f0f0;
+border: 2px solid #000;
+box-shadow: 5px 5px 0px rgba(0,0,0,0.5);
+padding: 10px;
+z-index: 10000;
+cursor: default;
+}
+.error-header {
+background: #000080;
+color: white;
+padding: 2px 5px;
+display: flex;
+justify-content: space-between;
+font-weight: bold;
+font-size: 12px;
+}
+
+/* --- BIOS & BSOD --- */
+#bios-screen {
+display: none;
+position: fixed;
+top: 0; left: 0; width: 100%; height: 100%;
+background: black;
+color: #ccc;
+font-family: 'Share Tech Mono', monospace;
+padding: 20px;
+z-index: 20000;
+}
+
+#bsod-screen {
+display: none;
+position: fixed;
+top: 0; left: 0; width: 100%; height: 100%;
+background: #0078d7;
+color: white;
+padding: 10%;
+z-index: 30000;
+font-family: 'Segoe UI', sans-serif;
+}
+
+#login-screen {
+display: none;
+position: fixed;
+top: 0; left: 0; width: 100%; height: 100%;
+background: linear-gradient(to bottom, #1e4d92, #000);
+z-index: 25000;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+color: white;
+}
+
+/* Tryb Debug */
+.debug-mode {
+filter: invert(1) sepia(1) saturate(5) hue-rotate(100deg) !important;
+}
+
+#critical-alert {
+display: none;
+position: fixed;
+top: 50%;
+left: 50%;
+transform: translate(-50%, -50%);
+background: #ff0000;
+color: white;
+padding: 40px;
+border: 5px solid white;
+z-index: 15000;
+text-align: center;
+font-weight: bold;
+box-shadow: 0 0 50px rgba(0,0,0,0.8);
+}
+</style>
+</head>
+<body>
+
+<!-- INTERFEJS WYSZUKIWARKI -->
+<div id="search-interface">
+<div class="logo">
+<span>G</span><span>o</span><span>o</span><span>d</span><span>l</span><span>e</span>
+</div>
+<input type="text" class="search-box" placeholder="Szukaj w Goodle lub wpisz adres URL">
+<div class="mt-8 flex gap-3">
+<button onclick="startSimulation()" class="bg-gray-100 px-4 py-2 rounded border border-transparent hover:border-gray-300 text-sm">Szukaj w Goodle</button>
+<button onclick="startSimulation()" class="bg-gray-100 px-4 py-2 rounded border border-transparent hover:border-gray-300 text-sm">Szczęśliwy traf</button>
+</div>
+<div class="mt-10 text-sm text-gray-500">
+Polska | O Goodle | Reklamuj się | Dla firm
+</div>
+</div>
+
+<!-- ALERT KRYTYCZNY -->
+<div id="critical-alert">
+<h1 class="text-4xl mb-4">KRYTYCZNY BŁĄD SYSTEMU!</h1>
+<p>Próba odczytu pamięci pod adresem 0x0000000F nieudana.</p>
+<p class="mt-4 animate-pulse">SYSTEM NIESTABILNY - ZABLOKOWANO</p>
+</div>
+
+<!-- EKRAN BIOS -->
+<div id="bios-screen">
+<div id="bios-text"></div>
+</div>
+
+<!-- EKRAN LOGOWANIA -->
+<div id="login-screen" style="display:none;">
+<div class="w-32 h-32 bg-gray-400 rounded-full mb-6 flex items-center justify-center overflow-hidden border-4 border-white">
+<svg class="w-20 h-20 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+</div>
+<h2 class="text-2xl mb-4">Użytkownik Gość</h2>
+<input type="password" value="********" readonly class="bg-white bg-opacity-20 border-none rounded p-2 text-center text-white mb-4">
+<div class="text-sm opacity-70">Przywracanie sesji...</div>
+</div>
+
+<!-- BSOD -->
+<div id="bsod-screen">
+<div class="text-8xl mb-8">:(</div>
+<div class="text-2xl mb-10 w-2/3 leading-relaxed">
+Twój komputer napotkał problem i musi zostać uruchomiony ponownie. <br>
+Właśnie zbieramy informacje o błędach, a następnie komputer zostanie ponownie uruchomiony.
+</div>
+<div class="text-xl mb-4">
+<span id="progress">0</span>% ukończono
+</div>
+<div class="flex gap-4">
+<div id="qr-mock" class="w-32 h-32 bg-white flex items-center justify-center p-2">
+<div class="w-full h-full bg-black"></div>
+</div>
+<div class="text-sm opacity-80">
+Aby dowiedzieć się więcej, możesz wyszukać błąd online później: <br>
+CRITICAL_PROCESS_DIED_GOODLE_ERROR <br><br>
+Jeśli dzwonisz do pomocy technicznej, podaj te informacje: <br>
+Zatrzymaj kod: 0x000000EF
+</div>
+</div>
+</div>
+
+<script>
+let isSimulating = false;
+let debugActive = false;
+let audioCtx = null;
+let loopInterval = null;
+
+// Inicjalizacja dźwięku (wymaga interakcji użytkownika)
+function initAudio() {
+if (!audioCtx) {
+audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+}
+
+function playErrorSound() {
+if (!audioCtx) return;
+const oscillator = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+oscillator.type = 'square';
+oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+oscillator.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.2);
+gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+oscillator.connect(gain);
+gain.connect(audioCtx.destination);
+oscillator.start();
+oscillator.stop(audioCtx.currentTime + 0.2);
+}
+
+function startSimulation() {
+if (isSimulating) return;
+initAudio();
+isSimulating = true;
+// 1. Blokada interakcji i Glitch
+document.body.classList.add('glitch-active');
+document.body.style.cursor = 'none';
+
+// 2. Alert Krytyczny
+setTimeout(() => {
+document.getElementById('critical-alert').style.display = 'block';
+playErrorSound();
+}, 500);
+
+// 3. Artefakty i Popup błędy
+const chaosInterval = setInterval(() => {
+createArtifact();
+if (Math.random() > 0.8) createErrorPopup();
+playErrorSound();
+}, 300);
+
+// 4. Przejście do fazy restartu
+setTimeout(() => {
+clearInterval(chaosInterval);
+runCycle();
+}, 6000);
+}
+
+function createArtifact() {
+const art = document.createElement('div');
+art.className = 'artifact';
+const size = Math.random() * 50 + 5;
+art.style.width = size + 'px';
+art.style.height = size + 'px';
+art.style.left = Math.random() * 100 + 'vw';
+art.style.top = Math.random() * 100 + 'vh';
+art.style.backgroundColor = `rgb(${Math.random()*255},0,0)`;
+document.body.appendChild(art);
+setTimeout(() => art.remove(), 200);
+}
+
+function createErrorPopup() {
+const popup = document.createElement('div');
+popup.className = 'error-popup';
+popup.style.left = Math.random() * 60 + 10 + 'vw';
+popup.style.top = Math.random() * 60 + 10 + 'vh';
+popup.innerHTML = `
+<div class="error-header">
+<span>Błąd Systemu</span>
+<span onclick="this.parentElement.parentElement.remove()" style="cursor:pointer">X</span>
+</div>
+<div class="p-4 text-xs font-bold">
+Wystąpił nieoczekiwany wyjątek w module GOODLE.DLL. <br><br>
+Kod: ${Math.random().toString(16).slice(2,8).toUpperCase()}
+</div>
+`;
+document.body.appendChild(popup);
+}
+
+async function runCycle() {
+// Czyszczenie
+document.getElementById('critical-alert').style.display = 'none';
+document.getElementById('search-interface').style.opacity = '0';
+document.querySelectorAll('.error-popup, .artifact').forEach(el => el.remove());
+document.body.style.background = 'black';
+
+// BIOS
+await sleep(1000);
+const bios = document.getElementById('bios-screen');
+bios.style.display = 'block';
+const logs = [
+"GOODLE BIOS v4.02 - Release: 2024",
+"CPU: Quantum Core X1 @ 8.4GHz",
+"Memory Test: 65536MB OK",
+"Detecting Primary Master... FOUND [DISK CRITICAL_ERROR]",
+"S.M.A.R.T. Status: BAD",
+"Attempting recovery...",
+"Scanning sectors [0x0000000 - 0xFFFFFFF]...",
+"Deleting corrupted data: 12%...",
+"Deleting corrupted data: 45%...",
+"Deleting corrupted data: 89%...",
+"Error: Unable to fix file system.",
+"Booting OS from backup partition..."
+];
+const biosText = document.getElementById('bios-text');
+biosText.innerHTML = '';
+for (let line of logs) {
+biosText.innerHTML += "> " + line + "<br>";
+playErrorSound();
+await sleep(300);
+}
+
+// Ekran Logowania
+await sleep(1000);
+bios.style.display = 'none';
+document.getElementById('login-screen').style.display = 'flex';
+await sleep(3000);
+
+// BSOD (Finał pętli)
+document.getElementById('login-screen').style.display = 'none';
+const bsod = document.getElementById('bsod-screen');
+bsod.style.display = 'block';
+let prog = 0;
+const progInterval = setInterval(() => {
+prog += Math.floor(Math.random() * 15);
+if (prog >= 100) {
+prog = 100;
+clearInterval(progInterval);
+setTimeout(() => {
+bsod.style.display = 'none';
+resetSimulation();
+}, 2000);
+}
+document.getElementById('progress').innerText = prog;
+}, 400);
+}
+
+function resetSimulation() {
+// Powrót do startu i pętla
+document.getElementById('search-interface').style.opacity = '1';
+document.body.style.background = '#fff';
+document.body.classList.remove('glitch-active');
+document.body.style.cursor = 'default';
+isSimulating = false;
+// Automatyczny restart po chwili
+setTimeout(() => {
+startSimulation();
+}, 1000);
+}
+
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+// Tryb Debug
+window.addEventListener('keydown', (e) => {
+if (e.key.toLowerCase() === 'd') {
+debugActive = !debugActive;
+if (debugActive) {
+document.body.classList.add('debug-mode');
+} else {
+document.body.classList.remove('debug-mode');
+}
+}
+});
+</script>
+</body>
+</html>
